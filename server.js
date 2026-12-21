@@ -7,7 +7,7 @@ const app = express();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 2 * 1024 * 1024, files: 1, fields: 1, parts: 2, fieldSize: 2048 } });
 app.use(express.json());
 app.use(express.static('public'));
-app.get('/api/config',(req,res)=>res.json({restricted:true,release:'sandbox-diagnostics-2026-12'}));
+app.get('/api/config',(req,res)=>res.json({restricted:true,release:'sandbox-diagnostics-cdp-2026-12'}));
 app.get('/health',(req,res)=>res.json({status:'ok'}));
 let activeScans=0;
 let sandboxLogged=false;
@@ -28,7 +28,7 @@ app.post('/api/scan', upload.single('file'), async (req, res) => {
   const page = await browser.newPage({ viewport:{width:1280,height:900}, javaScriptEnabled: false });
   await page.route('**/*', route => route.abort());
   await loadPage(page, req.file, url);
-  if(!sandboxLogged){sandboxLogged=true;diagnostics.log('sandbox_probe',{sandboxRequested:true,internalPage:await diagnostics.sandboxStatus(browser),processProbe:diagnostics.processProbe()});}
+  if(!sandboxLogged){sandboxLogged=true;diagnostics.log('sandbox_probe',{sandboxRequested:true,internalPage:await diagnostics.sandboxStatus(browser),processProbe:await diagnostics.processProbe(browser)});}
   const results = complete(await page.evaluate(require('./lib/rules')));
   try { await page.evaluate(selectors=>{for(const s of selectors){try{let el=document.querySelector(s);if(el){el.style.setProperty('outline','3px solid #e24c4c','important');el.style.setProperty('outline-offset','2px','important')}}catch{}}},results.defects.map(x=>x.selector).filter(Boolean)); results.screenshot='data:image/jpeg;base64,'+(await page.screenshot({type:'jpeg',quality:55,timeout:5000})).toString('base64'); } catch { results.screenshot=null; }
   results.durationMs=Date.now()-started;
